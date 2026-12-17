@@ -1,275 +1,313 @@
-<!doctype html>
-<html lang="hr">
+<!DOCTYPE html>
+<html lang="bs">
 <head>
-  <meta charset="utf-8"/>
-  <title>QuickMIG 300 — Realistični panel + kalkulator</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <style>
-    :root{
-      --panel-w:900px;   /* prilagodi širinu po potrebi */
-      --panel-h:620px;   /* odnos slike ~900x620 */
-    }
-    body { background:#222; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; font-family: Inter, system-ui, -apple-system,Segoe UI,Roboto,Arial; color:#fff; }
-    .stage { position:relative; width:var(--panel-w); height:var(--panel-h); background:#000; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.6); overflow:hidden; }
-    /* background image of QuickMIG panel */
-    .panel-bg { position:absolute; inset:0; background-image: url('https://www.unitedwelding.co.uk/ProdImages/11194.jpg'); /* fallback if you downloaded use 'panel.jpg' */ background-size:cover; background-position:center; filter: contrast(.95) saturate(.85); }
-    /* overlay controls */
-    .led-display { position:absolute; top:58px; left:325px; width:250px; height:56px; display:flex; justify-content:space-between; align-items:center; padding:6px 12px; box-sizing:border-box; }
-    .led-num { font-family: "Consolas", "Lucida Console", monospace; font-weight:800; font-size:36px; color:#ff2a2a; text-shadow:0 0 8px rgba(255,40,40,0.8); }
-    /* big red knobs */
-    .knob { position:absolute; width:96px; height:96px; border-radius:50%; background:linear-gradient(180deg,#cc0000,#8b0000); box-shadow: inset 0 6px 12px rgba(255,255,255,0.06), 0 6px 18px rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; cursor:grab; }
-    .knob:active{ cursor:grabbing; }
-    .knob .mark { width:6px; height:30px; background:#fff; border-radius:3px; transform-origin:center 36px; }
-    /* positions roughly matching image */
-    /* left knob (Amps) */
-    .knob.left { left:210px; top:170px; transform:translate(-50%,-50%); }
-    /* center small knob (mid) */
-    .knob.center { left:380px; top:210px; width:66px; height:66px; }
-    /* right knob (Volt) */
-    .knob.right { left:520px; top:172px; transform:translate(-50%,-50%); }
-
-    /* buttons grid under knobs */
-    .btn-grid { position:absolute; left:255px; top:270px; width:390px; display:grid; grid-template-columns: repeat(4,1fr); gap:10px; }
-    .toggle { background:rgba(0,0,0,0.55); border-radius:6px; padding:10px 6px; text-align:center; font-size:12px; cursor:pointer; color:#ddd; border:2px solid rgba(255,255,255,0.03); box-shadow:inset 0 -3px 6px rgba(0,0,0,0.4); }
-    .toggle.active { background:linear-gradient(180deg,#ff2a2a,#b30d0d); color:#fff; box-shadow:0 6px 14px rgba(179,13,13,0.35); border-color:rgba(255,255,255,0.06); }
-    /* info badge bottom-right */
-    .info-card { position:absolute; right:14px; bottom:18px; width:340px; background:rgba(0,0,0,0.6); border-radius:8px; padding:12px; font-size:13px; color:#fff; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
-    .info-row { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
-    .info-row small { color:#ddd; width:140px; }
-    .meter { font-weight:800; font-size:18px; color:#ff4d4d; text-shadow:0 0 8px rgba(255,77,77,0.6); }
-
-    /* small UI (inputs) overlay for user inputs - transparent to blend */
-    .ui-panel { position:absolute; left:14px; top:14px; background:rgba(0,0,0,0.55); padding:10px; border-radius:8px; width:240px; font-size:13px; }
-    .ui-panel label{ font-size:12px; color:#ddd; display:block; margin-top:8px; }
-    .ui-panel input, .ui-panel select { width:100%; margin-top:6px; padding:6px 8px; border-radius:6px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.03); color:#fff; }
-    .btn-calc { margin-top:10px; width:100%; padding:8px; background:#ff2a2a; color:#fff; border:0; border-radius:6px; cursor:pointer; font-weight:700; }
-
-    /* responsive smaller screens */
-    @media (max-width:980px){
-      :root{ --panel-w:720px; --panel-h:495px; }
-      .led-num{ font-size:28px; }
-    }
-
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidencija paketa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#f1f4f9;font-family:Arial;color:#263248}
+.container{max-width:1100px;margin:auto}
+h2{text-align:center;color:#2457a6}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 3px 12px #0001}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px}
+input,button{width:100%;padding:12px;border-radius:7px;border:1px solid #ccd4e0;font-size:15px}
+button{background:#2457a6;color:white;border:0;font-weight:bold;cursor:pointer}
+button.delete{background:#d94343;padding:8px}
+button.secondary{background:#52657e}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#eaf1fc;padding:13px;border-radius:9px;text-align:center}
+.stat small{display:block;color:#59677a}
+.stat strong{display:block;font-size:20px;color:#2457a6;margin-top:7px}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #e5e9ef;font-size:13px}
+th{background:#2457a6;color:white}
+.table-wrap{overflow-x:auto}
+h3{color:#2457a6;margin-top:5px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1}
+@media(max-width:650px){
+.grid{grid-template-columns:1fr}
+.stats{grid-template-columns:repeat(2,1fr)}
+.actions{flex-direction:column}
+}
+@media print{
+button,.actions{display:none!important}
+body{background:white}
+.card{box-shadow:none;border:1px solid #ddd}
+}
+</style>
 </head>
 <body>
-  <div class="stage" id="stage">
-    <div class="panel-bg"></div>
+<div class="container">
 
-    <!-- small UI overlay for inputs -->
-    <div class="ui-panel">
-      <div style="font-weight:800;font-size:15px;margin-bottom:6px">QuickMIG 300 — Kalkulator</div>
-      <label>Debljina materijala (mm)</label>
-      <input id="thickness" type="number" step="0.1" value="2.0" min="0.5">
-      <label>Promjer žice</label>
-      <select id="wireDia">
-        <option value="0.8">0.8 mm</option>
-        <option value="1.0" selected>1.0 mm</option>
-      </select>
-      <label>Tip žice</label>
-      <select id="wireType">
-        <option value="steel_solid">Mild steel — solid (ER70S-6)</option>
-        <option value="steel_co2">Mild steel — 100% CO₂</option>
-        <option value="flux_cored">Flux-cored</option>
-        <option value="aluminum">Aluminium</option>
-      </select>
+<h2>📦 EVIDENCIJA PAKETA</h2>
 
-      <label>Položaj</label>
-      <select id="position">
-        <option value="flat">Flat</option>
-        <option value="horizontal">Horizontal</option>
-        <option value="vertical">Vertical</option>
-        <option value="overhead">Overhead</option>
-      </select>
+<div class="card">
+<h3>Podaci o radniku</h3>
+<div class="grid">
+<div><label>Ime radnika</label><input id="firstName" placeholder="Ime"></div>
+<div><label>Prezime radnika</label><input id="lastName" placeholder="Prezime"></div>
+<div><label>Broj šifre radnika</label><input id="code" placeholder="Šifra"></div>
+</div>
+</div>
 
-      <button class="btn-calc" id="calcBtn">Izračunaj</button>
-    </div>
+<div class="card">
+<h3>Ručni unos</h3>
+<div class="grid">
+<div><label>Datum</label><input type="date" id="date"></div>
+<div><label>Broj paketa 📦</label><input type="number" id="packages" min="0" step="1" placeholder="Broj paketa"></div>
+<div><label>Broj radnih sati</label><input type="number" id="hours" min="0" step="0.25" placeholder="Npr. 8"></div>
+<div><label>Cijena jednog paketa (KM)</label><input type="number" id="price" min="0" step="0.01" placeholder="Cijena"></div>
+<div><label>Ukupna naplata (KM)</label><input id="preview" readonly value="0,00 KM"></div>
+</div>
+<div class="actions">
+<button onclick="save()">SAČUVAJ UNOS</button>
+<button class="secondary" onclick="clearForm()">NOVI UNOS</button>
+</div>
+</div>
 
-    <!-- LED display -->
-    <div class="led-display">
-      <div class="led-num" id="ledAmp">--</div>
-      <div class="led-num" id="ledVolt">--</div>
-    </div>
+<div class="card">
+<h3>Mjesečni obračun</h3>
+<div class="grid">
+<div><label>Mjesec</label><input type="month" id="month"></div>
+<div><label>Godina</label><input type="number" id="year" min="2000" max="2100"></div>
+</div>
+</div>
 
-    <!-- knobs (visual) -->
-    <div class="knob left" id="knobAmp" title="Amper (ručno)">
-      <div class="mark" id="markAmp" style="transform:rotate(-90deg)"></div>
-    </div>
-    <div class="knob center" id="knobMid" title="Fuj">
-      <div class="mark" style="transform:rotate(-90deg)"></div>
-    </div>
-    <div class="knob right" id="knobVolt" title="Volt (ručno)">
-      <div class="mark" id="markVolt" style="transform:rotate(-90deg)"></div>
-    </div>
+<div class="card">
+<div class="stats">
+<div class="stat"><small>Ukupno paketa</small><strong id="total">0</strong></div>
+<div class="stat"><small>Ukupno sati</small><strong id="totalHours">0</strong></div>
+<div class="stat"><small>Ukupna naplata</small><strong id="money">0,00 KM</strong></div>
+<div class="stat"><small>Radnih dana</small><strong id="days">0</strong></div>
+</div>
+</div>
 
-    <!-- buttons grid -->
-    <div class="btn-grid" id="btnGrid">
-      <div class="toggle" data-key="co2">CO₂</div>
-      <div class="toggle" data-key="mix">MIX</div>
-      <div class="toggle" data-key="ar">Ar</div>
-      <div class="toggle" data-key="solid">Solid</div>
+<div class="card">
+<h3>Dnevna evidencija</h3>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th>Datum</th><th>Radnik</th><th>Šifra</th><th>Dan</th>
+<th>Paketi</th><th>Sati</th><th>Cijena</th><th>Naplata</th><th>Akcija</th>
+</tr></thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
 
-      <div class="toggle" data-key="flux">Flux-cored</div>
-      <div class="toggle" data-key="fe">Fe</div>
-      <div class="toggle" data-key="al">Al</div>
-      <div class="toggle" data-key="ss">Ss</div>
-    </div>
+<div class="card">
+<h3>Godišnji obračun</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Mjesec</th><th>Paketi</th><th>Sati</th><th>Naplata</th></tr></thead>
+<tbody id="annual"></tbody>
+<tfoot><tr>
+<th>UKUPNO</th><th id="annualPackages">0</th>
+<th id="annualHours">0</th><th id="annualMoney">0,00 KM</th>
+</tr></tfoot>
+</table>
+</div>
+</div>
 
-    <!-- info card with computed outputs -->
-    <div class="info-card" id="infoCard">
-      <div class="info-row"><small>Amperaza (A)</small><div class="meter" id="outAmp">-- A</div></div>
-      <div class="info-row"><small>Napon (V)</small><div class="meter" id="outVolt">-- V</div></div>
-      <div class="info-row"><small>Brzina žice (WFS)</small><div class="meter" id="outWfs">-- m/min</div></div>
-      <div class="info-row"><small>Plin & protok</small><div class="meter" id="outGas">--</div></div>
-      <div style="font-size:12px;color:#ccc;margin-top:6px">Stick-out preporuka: <strong id="outStick">-- mm</strong></div>
-    </div>
-  </div>
+<div class="card">
+<h3>Izvoz podataka</h3>
+<div class="actions">
+<button onclick="exportCSV()">PREUZMI CSV</button>
+<button class="secondary" onclick="window.print()">ŠTAMPAJ</button>
+</div>
+</div>
 
-  <script>
-    // Presets / empirijske konstante (isto kao prije)
-    const presets = {
-      steel_solid: { ampPerMm: 50, vSlope: 0.07, vBase: 14, gas: "Ar/CO₂ 75/25", efficiency: 0.9 },
-      steel_co2:   { ampPerMm: 54, vSlope: 0.07, vBase: 14, gas: "100% CO₂", efficiency: 0.9 },
-      flux_cored:  { ampPerMm: 58, vSlope: 0.07, vBase: 14.5, gas: "Self-shielded / CO₂", efficiency: 0.95 },
-      aluminum:    { ampPerMm: 70, vSlope: 0.06, vBase: 14, gas: "100% Argon", efficiency: 0.85 }
-    };
-    const wfsFactors = { "0.8": 12, "1.0": 10 };
+</div>
 
-    // DOM refs
-    const ledAmp = document.getElementById('ledAmp');
-    const ledVolt = document.getElementById('ledVolt');
-    const outAmp = document.getElementById('outAmp');
-    const outVolt = document.getElementById('outVolt');
-    const outWfs = document.getElementById('outWfs');
-    const outGas = document.getElementById('outGas');
-    const outStick = document.getElementById('outStick');
+<script>
+const $=id=>document.getElementById(id);
+const KEY="evidencija_paketa_v21";
 
-    // knobs marks
-    const markAmp = document.getElementById('markAmp');
-    const markVolt = document.getElementById('markVolt');
+let data=[];
+try{
+ data=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(!Array.isArray(data))data=[];
+}catch(e){data=[]}
 
-    // calculate function (same logic)
-    function calcValues(manualAmp=null, manualVolt=null){
-      const t = parseFloat(document.getElementById('thickness').value) || 1;
-      const wireDia = document.getElementById('wireDia').value;
-      const wireType = document.getElementById('wireType').value;
-      const pos = document.getElementById('position').value;
+let editId=null;
 
-      const thickness = Math.max(0.5, Math.min(25, t));
-      const p = presets[wireType];
+const fmt=n=>Number(n||0).toLocaleString("bs-BA",{
+ minimumFractionDigits:2,maximumFractionDigits:2
+});
 
-      let posFactor = 1.0;
-      if (pos === "vertical") posFactor = 0.88;
-      if (pos === "overhead") posFactor = 0.80;
-      if (pos === "horizontal") posFactor = 0.95;
+const fmtHours=n=>Number(n||0).toLocaleString("bs-BA",{
+ maximumFractionDigits:2
+});
 
-      let amps = Math.round(p.ampPerMm * thickness * posFactor);
-      let volts = Math.round((p.vBase + p.vSlope * amps) * 10)/10;
+const months=["Januar","Februar","Mart","April","Maj","Juni",
+"Juli","August","Septembar","Oktobar","Novembar","Decembar"];
 
-      // if manual knobs used, accept them (overrides)
-      if (manualAmp !== null) amps = Math.round(manualAmp);
-      if (manualVolt !== null) volts = Math.round(manualVolt * 10)/10;
+const weekdays=["Nedjelja","Ponedjeljak","Utorak","Srijeda",
+"Četvrtak","Petak","Subota"];
 
-      const factor = wfsFactors[wireDia] || 10;
-      let wfs_m_min = Math.round((amps / factor) * 10)/10;
-      if (wfs_m_min < 0.5) wfs_m_min = Math.round(wfs_m_min*10)/10;
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
 
-      let gasFlow = 12;
-      if (wireType === "aluminum") gasFlow = 14;
-      if (wireType === "flux_cored") gasFlow = 10;
-      if (wireDia === "1.0") gasFlow += 1;
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
 
-      const stickOutRec = 12;
+function updatePreview(){
+ $("preview").value=fmt(
+ (+$("packages").value||0)*(+$("price").value||0)
+ )+" KM";
+}
 
-      // Update UI
-      ledAmp.textContent = amps + " A";
-      ledVolt.textContent = volts + " V";
-      outAmp.textContent = amps + " A";
-      outVolt.textContent = volts + " V";
-      outWfs.textContent = wfs_m_min + " m/min";
-      outGas.textContent = p.gas + " — " + gasFlow + " L/min";
-      outStick.textContent = stickOutRec + " mm";
+$("packages").addEventListener("input",updatePreview);
+$("price").addEventListener("input",updatePreview);
 
-      // rotate knobs' mark to reflect values (map amps->angle)
-      // Angle mapping: min 0 -> -110deg, max 350 -> +110deg (clamped)
-      const ampAngle = Math.max(-120, Math.min(120, (amps - 20) * 0.9 - 90));
-      const voltAngle = Math.max(-120, Math.min(120, (volts - 10) * 12 - 90));
-      markAmp.style.transform = `rotate(${ampAngle}deg)`;
-      markVolt.style.transform = `rotate(${voltAngle}deg)`;
-    }
+function clearForm(){
+ editId=null;
+ ["firstName","lastName","code","packages","hours","price"].forEach(id=>$(id).value="");
+ $("date").value=new Date().toLocaleDateString("en-CA");
+ $("preview").value="0,00 KM";
+}
 
-    document.getElementById('calcBtn').addEventListener('click', ()=>calcValues());
+function save(){
+ const firstName=$("firstName").value.trim();
+ const lastName=$("lastName").value.trim();
+ const code=$("code").value.trim();
+ const date=$("date").value;
+ const packages=Number($("packages").value);
+ const hours=Number($("hours").value);
+ const price=Number($("price").value);
 
-    // button toggles under panel for visuals
-    document.getElementById('btnGrid').querySelectorAll('.toggle').forEach(b=>{
-      b.addEventListener('click', ()=> b.classList.toggle('active'));
-    });
+ if(!firstName||!lastName||!code||!date||
+ $("packages").value===""||$("hours").value===""||
+ $("price").value===""||
+ !Number.isInteger(packages)||packages<0||
+ !Number.isFinite(hours)||hours<0||
+ !Number.isFinite(price)||price<0){
+  alert("Provjeri podatke radnika, datum, pakete, sate i cijenu!");
+  return;
+ }
 
-    // Basic knob dragging for manual override (simple implementation)
-    function makeKnob(el, onChange){
-      let dragging=false, startY=0, startVal=0;
-      el.addEventListener('pointerdown', (e)=>{
-        dragging=true; startY=e.clientY;
-        el.setPointerCapture(e.pointerId);
-      });
-      window.addEventListener('pointermove', (e)=>{
-        if(!dragging) return;
-        const dy = (startY - e.clientY); // up -> increase
-        const delta = Math.round(dy * 0.6);
-        onChange(delta);
-      });
-      window.addEventListener('pointerup', (e)=>{
-        dragging=false;
-      });
-    }
+ const existing=data.findIndex(x=>x.date===date&&x.id!==editId);
 
-    // current manual offsets
-    let manualAmpOffset = 0;
-    let manualVoltOffset = 0;
+ const item={id:editId||Date.now(),firstName,lastName,code,date,packages,hours,price};
 
-    // attach knobs: moving changes offsets and recalculates
-    makeKnob(document.getElementById('knobAmp'), (delta)=>{
-      // delta approximate A change
-      manualAmpOffset = delta;
-      // compute default amps then add offset
-      const t = parseFloat(document.getElementById('thickness').value) || 1;
-      const p = presets[document.getElementById('wireType').value];
-      let posFactor = 1.0;
-      const pos = document.getElementById('position').value;
-      if (pos === "vertical") posFactor = 0.88;
-      if (pos === "overhead") posFactor = 0.80;
-      if (pos === "horizontal") posFactor = 0.95;
-      const baseAmp = Math.round(p.ampPerMm * Math.max(0.5, Math.min(25,t)) * posFactor);
-      calcValues(baseAmp + manualAmpOffset, null);
-    });
-    makeKnob(document.getElementById('knobVolt'), (delta)=>{
-      manualVoltOffset = delta/6; // smaller effect
-      // compute default volts then add offset
-      const t = parseFloat(document.getElementById('thickness').value) || 1;
-      const p = presets[document.getElementById('wireType').value];
-      let posFactor = 1.0;
-      const pos = document.getElementById('position').value;
-      if (pos === "vertical") posFactor = 0.88;
-      if (pos === "overhead") posFactor = 0.80;
-      if (pos === "horizontal") posFactor = 0.95;
-      const baseAmp = Math.round(p.ampPerMm * Math.max(0.5, Math.min(25,t)) * posFactor);
-      const baseVolt = Math.round((p.vBase + p.vSlope * baseAmp) * 10)/10;
-      calcValues(null, baseVolt + manualVoltOffset);
-    });
+ if(editId){
+  const i=data.findIndex(x=>x.id===editId);
+  if(i>=0)data[i]=item;
+ }else if(existing>=0){
+  if(!confirm("Za ovaj datum već postoji unos. Zamijeniti ga?"))return;
+  data[existing]=item;
+ }else data.push(item);
 
-    // initial calc
-    calcValues();
+ data.sort((a,b)=>a.date.localeCompare(b.date));
+ saveData();
+ clearForm();
+ render();
+}
 
-    // optional: if user changes inputs, recalc with knobs reset
-    ['thickness','wireDia','wireType','position'].forEach(id=>{
-      document.getElementById(id).addEventListener('change', ()=>{
-        manualAmpOffset = 0; manualVoltOffset = 0;
-        calcValues();
-      });
-    });
+function edit(id){
+ const x=data.find(x=>x.id===id);
+ if(!x)return;
+ editId=id;
+ ["firstName","lastName","code","date","packages","hours","price"]
+ .forEach(k=>$(k).value=x[k]??"");
+ updatePreview();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
 
-  </script>
+function removeItem(id){
+ if(!confirm("Obrisati ovaj unos?"))return;
+ data=data.filter(x=>x.id!==id);
+ saveData();
+ render();
+}
 
+function render(){
+ const selected=$("month").value;
+ const year=+$("year").value||new Date().getFullYear();
+
+ const list=data.filter(x=>x.date.startsWith(selected||year+"-"));
+
+ const total=list.reduce((s,x)=>s+(+x.packages||0),0);
+ const hours=list.reduce((s,x)=>s+(+x.hours||0),0);
+ const money=list.reduce((s,x)=>s+(+x.packages||0)*(+x.price||0),0);
+
+ $("total").textContent=total.toLocaleString("bs-BA");
+ $("totalHours").textContent=fmtHours(hours)+" h";
+ $("money").textContent=fmt(money)+" KM";
+ $("days").textContent=list.length;
+
+ $("records").innerHTML=list.map(x=>{
+  const d=new Date(x.date+"T12:00:00");
+  return `<tr>
+  <td>${safe(x.date.split("-").reverse().join("."))}</td>
+  <td>${safe(x.firstName+" "+x.lastName)}</td>
+  <td>${safe(x.code)}</td>
+  <td>${weekdays[d.getDay()]}</td>
+  <td>${x.packages}</td>
+  <td>${fmtHours(x.hours)} h</td>
+  <td>${fmt(x.price)} KM</td>
+  <td>${fmt(x.packages*x.price)} KM</td>
+  <td><button onclick="edit(${Number(x.id)})">✎</button>
+  <button class="delete" onclick="removeItem(${Number(x.id)})">X</button></td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="9">Nema unesenih podataka</td></tr>';
+
+ let ap=0,ah=0,am=0;
+
+ $("annual").innerHTML=months.map((m,i)=>{
+  const prefix=year+"-"+String(i+1).padStart(2,"0");
+  const arr=data.filter(x=>x.date.startsWith(prefix));
+  const p=arr.reduce((s,x)=>s+(+x.packages||0),0);
+  const h=arr.reduce((s,x)=>s+(+x.hours||0),0);
+  const v=arr.reduce((s,x)=>s+(+x.packages||0)*(+x.price||0),0);
+  ap+=p;ah+=h;am+=v;
+  return `<tr><td>${m}</td><td>${p.toLocaleString("bs-BA")}</td>
+  <td>${fmtHours(h)} h</td><td>${fmt(v)} KM</td></tr>`;
+ }).join("");
+
+ $("annualPackages").textContent=ap.toLocaleString("bs-BA");
+ $("annualHours").textContent=fmtHours(ah)+" h";
+ $("annualMoney").textContent=fmt(am)+" KM";
+}
+
+function exportCSV(){
+ const rows=[["Datum","Ime","Prezime","Šifra","Dan",
+ "Paketi","Radni sati","Cijena KM","Naplata KM"]];
+
+ data.forEach(x=>{
+  const d=new Date(x.date+"T12:00:00");
+  rows.push([x.date,x.firstName,x.lastName,x.code,
+  weekdays[d.getDay()],x.packages,x.hours,x.price,
+  (x.packages*x.price).toFixed(2)]);
+ });
+
+ const csv="\uFEFF"+rows.map(r=>
+  r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")
+ ).join("\r\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="evidencija_paketa.csv";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("month").addEventListener("change",render);
+$("year").addEventListener("input",render);
+
+const now=new Date();
+$("date").value=now.toLocaleDateString("en-CA");
+$("month").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+$("year").value=now.getFullYear();
+
+render();
+</script>
 </body>
-
 </html>
