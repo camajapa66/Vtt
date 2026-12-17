@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidencija paketa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#f1f4f9;font-family:Arial;color:#263248}
+.container{max-width:1100px;margin:auto}
+h2{text-align:center;color:#2457a6}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 3px 12px #0001}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px}
+input,button{width:100%;padding:12px;border-radius:7px;border:1px solid #ccd4e0;font-size:15px}
+button{background:#2457a6;color:white;border:0;font-weight:bold;cursor:pointer}
+button.delete{background:#d94343;padding:8px}
+button.secondary{background:#52657e}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#eaf1fc;padding:13px;border-radius:9px;text-align:center}
+.stat small{display:block;color:#59677a}
+.stat strong{display:block;font-size:20px;color:#2457a6;margin-top:7px}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #e5e9ef;font-size:13px}
+th{background:#2457a6;color:white}
+.table-wrap{overflow-x:auto}
+h3{color:#2457a6;margin-top:5px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1}
+@media(max-width:650px){
+.grid{grid-template-columns:1fr}
+.stats{grid-template-columns:repeat(2,1fr)}
+.actions{flex-direction:column}
+}
+@media print{
+button,.actions{display:none!important}
+body{background:white}
+.card{box-shadow:none;border:1px solid #ddd}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h2>📦 EVIDENCIJA PAKETA</h2>
+
+<div class="card">
+<h3>Podaci o radniku</h3>
+<div class="grid">
+<div><label>Ime radnika</label><input id="firstName" placeholder="Ime"></div>
+<div><label>Prezime radnika</label><input id="lastName" placeholder="Prezime"></div>
+<div><label>Broj šifre radnika</label><input id="code" placeholder="Šifra"></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Ručni unos</h3>
+<div class="grid">
+<div><label>Datum</label><input type="date" id="date"></div>
+<div><label>Broj paketa 📦</label><input type="number" id="packages" min="0" step="1" placeholder="Broj paketa"></div>
+<div><label>Broj radnih sati</label><input type="number" id="hours" min="0" step="0.25" placeholder="Npr. 8"></div>
+<div><label>Cijena jednog paketa (KM)</label><input type="number" id="price" min="0" step="0.01" placeholder="Cijena"></div>
+<div><label>Ukupna naplata (KM)</label><input id="preview" readonly value="0,00 KM"></div>
+</div>
+<div class="actions">
+<button onclick="save()">SAČUVAJ UNOS</button>
+<button class="secondary" onclick="clearForm()">NOVI UNOS</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Mjesečni obračun</h3>
+<div class="grid">
+<div><label>Mjesec</label><input type="month" id="month"></div>
+<div><label>Godina</label><input type="number" id="year" min="2000" max="2100"></div>
+</div>
+</div>
+
+<div class="card">
+<div class="stats">
+<div class="stat"><small>Ukupno paketa</small><strong id="total">0</strong></div>
+<div class="stat"><small>Ukupno sati</small><strong id="totalHours">0</strong></div>
+<div class="stat"><small>Ukupna naplata</small><strong id="money">0,00 KM</strong></div>
+<div class="stat"><small>Radnih dana</small><strong id="days">0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Dnevna evidencija</h3>
+<div class="table-wrap">
+<table>
+<thead><tr>
+<th>Datum</th><th>Radnik</th><th>Šifra</th><th>Dan</th>
+<th>Paketi</th><th>Sati</th><th>Cijena</th><th>Naplata</th><th>Akcija</th>
+</tr></thead>
+<tbody id="records"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Godišnji obračun</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Mjesec</th><th>Paketi</th><th>Sati</th><th>Naplata</th></tr></thead>
+<tbody id="annual"></tbody>
+<tfoot><tr>
+<th>UKUPNO</th><th id="annualPackages">0</th>
+<th id="annualHours">0</th><th id="annualMoney">0,00 KM</th>
+</tr></tfoot>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>Izvoz podataka</h3>
+<div class="actions">
+<button onclick="exportCSV()">PREUZMI CSV</button>
+<button class="secondary" onclick="window.print()">ŠTAMPAJ</button>
+</div>
+</div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="evidencija_paketa_v21";
+
+let data=[];
+try{
+ data=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(!Array.isArray(data))data=[];
+}catch(e){data=[]}
+
+let editId=null;
+
+const fmt=n=>Number(n||0).toLocaleString("bs-BA",{
+ minimumFractionDigits:2,maximumFractionDigits:2
+});
+
+const fmtHours=n=>Number(n||0).toLocaleString("bs-BA",{
+ maximumFractionDigits:2
+});
+
+const months=["Januar","Februar","Mart","April","Maj","Juni",
+"Juli","August","Septembar","Oktobar","Novembar","Decembar"];
+
+const weekdays=["Nedjelja","Ponedjeljak","Utorak","Srijeda",
+"Četvrtak","Petak","Subota"];
+
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function updatePreview(){
+ $("preview").value=fmt(
+ (+$("packages").value||0)*(+$("price").value||0)
+ )+" KM";
+}
+
+$("packages").addEventListener("input",updatePreview);
+$("price").addEventListener("input",updatePreview);
+
+function clearForm(){
+ editId=null;
+ ["firstName","lastName","code","packages","hours","price"].forEach(id=>$(id).value="");
+ $("date").value=new Date().toLocaleDateString("en-CA");
+ $("preview").value="0,00 KM";
+}
+
+function save(){
+ const firstName=$("firstName").value.trim();
+ const lastName=$("lastName").value.trim();
+ const code=$("code").value.trim();
+ const date=$("date").value;
+ const packages=Number($("packages").value);
+ const hours=Number($("hours").value);
+ const price=Number($("price").value);
+
+ if(!firstName||!lastName||!code||!date||
+ $("packages").value===""||$("hours").value===""||
+ $("price").value===""||
+ !Number.isInteger(packages)||packages<0||
+ !Number.isFinite(hours)||hours<0||
+ !Number.isFinite(price)||price<0){
+  alert("Provjeri podatke radnika, datum, pakete, sate i cijenu!");
+  return;
+ }
+
+ const existing=data.findIndex(x=>x.date===date&&x.id!==editId);
+
+ const item={id:editId||Date.now(),firstName,lastName,code,date,packages,hours,price};
+
+ if(editId){
+  const i=data.findIndex(x=>x.id===editId);
+  if(i>=0)data[i]=item;
+ }else if(existing>=0){
+  if(!confirm("Za ovaj datum već postoji unos. Zamijeniti ga?"))return;
+  data[existing]=item;
+ }else data.push(item);
+
+ data.sort((a,b)=>a.date.localeCompare(b.date));
+ saveData();
+ clearForm();
+ render();
+}
+
+function edit(id){
+ const x=data.find(x=>x.id===id);
+ if(!x)return;
+ editId=id;
+ ["firstName","lastName","code","date","packages","hours","price"]
+ .forEach(k=>$(k).value=x[k]??"");
+ updatePreview();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function removeItem(id){
+ if(!confirm("Obrisati ovaj unos?"))return;
+ data=data.filter(x=>x.id!==id);
+ saveData();
+ render();
+}
+
+function render(){
+ const selected=$("month").value;
+ const year=+$("year").value||new Date().getFullYear();
+
+ const list=data.filter(x=>x.date.startsWith(selected||year+"-"));
+
+ const total=list.reduce((s,x)=>s+(+x.packages||0),0);
+ const hours=list.reduce((s,x)=>s+(+x.hours||0),0);
+ const money=list.reduce((s,x)=>s+(+x.packages||0)*(+x.price||0),0);
+
+ $("total").textContent=total.toLocaleString("bs-BA");
+ $("totalHours").textContent=fmtHours(hours)+" h";
+ $("money").textContent=fmt(money)+" KM";
+ $("days").textContent=list.length;
+
+ $("records").innerHTML=list.map(x=>{
+  const d=new Date(x.date+"T12:00:00");
+  return `<tr>
+  <td>${safe(x.date.split("-").reverse().join("."))}</td>
+  <td>${safe(x.firstName+" "+x.lastName)}</td>
+  <td>${safe(x.code)}</td>
+  <td>${weekdays[d.getDay()]}</td>
+  <td>${x.packages}</td>
+  <td>${fmtHours(x.hours)} h</td>
+  <td>${fmt(x.price)} KM</td>
+  <td>${fmt(x.packages*x.price)} KM</td>
+  <td><button onclick="edit(${Number(x.id)})">✎</button>
+  <button class="delete" onclick="removeItem(${Number(x.id)})">X</button></td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="9">Nema unesenih podataka</td></tr>';
+
+ let ap=0,ah=0,am=0;
+
+ $("annual").innerHTML=months.map((m,i)=>{
+  const prefix=year+"-"+String(i+1).padStart(2,"0");
+  const arr=data.filter(x=>x.date.startsWith(prefix));
+  const p=arr.reduce((s,x)=>s+(+x.packages||0),0);
+  const h=arr.reduce((s,x)=>s+(+x.hours||0),0);
+  const v=arr.reduce((s,x)=>s+(+x.packages||0)*(+x.price||0),0);
+  ap+=p;ah+=h;am+=v;
+  return `<tr><td>${m}</td><td>${p.toLocaleString("bs-BA")}</td>
+  <td>${fmtHours(h)} h</td><td>${fmt(v)} KM</td></tr>`;
+ }).join("");
+
+ $("annualPackages").textContent=ap.toLocaleString("bs-BA");
+ $("annualHours").textContent=fmtHours(ah)+" h";
+ $("annualMoney").textContent=fmt(am)+" KM";
+}
+
+function exportCSV(){
+ const rows=[["Datum","Ime","Prezime","Šifra","Dan",
+ "Paketi","Radni sati","Cijena KM","Naplata KM"]];
+
+ data.forEach(x=>{
+  const d=new Date(x.date+"T12:00:00");
+  rows.push([x.date,x.firstName,x.lastName,x.code,
+  weekdays[d.getDay()],x.packages,x.hours,x.price,
+  (x.packages*x.price).toFixed(2)]);
+ });
+
+ const csv="\uFEFF"+rows.map(r=>
+  r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")
+ ).join("\r\n");
+
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="evidencija_paketa.csv";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("month").addEventListener("change",render);
+$("year").addEventListener("input",render);
+
+const now=new Date();
+$("date").value=now.toLocaleDateString("en-CA");
+$("month").value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+$("year").value=now.getFullYear();
+
+render();
+</script>
+</body>
+</html>
